@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>8-seat office layout</title>
-<meta name="claude:search" content="Interactive 3D office layout planner for an 8-seat room with four 2.5 x 1.5 m tables in a 6.5 x 6.5 m room, arranged for screen privacy. Add, delete, drag and rotate chairs, computer sets, tables and TVs; objects can overlap freely. Look from above, from the door or from each seat. Seat buttons turn green, yellow or red by how exposed that screen is.">
+<meta name="claude:search" content="Interactive 3D office layout planner for an 8-seat room with three 2.5 x 1 m tables and one 1.5 x 0.5 m table in a 5 x 6 m room, arranged for screen privacy. Add, delete, drag and rotate chairs, computer sets, tables and TVs; objects can overlap freely. Look from above, from the door or from each seat. Seat buttons turn green, yellow or red by how exposed that screen is.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -43,7 +43,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stro
   <button id="hand" aria-label="Drag to rotate the object" hidden><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
   <div id="turn" hidden><button id="rl" aria-label="Rotate 15 degrees counterclockwise"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.3 6.3M4 4v7h7"/></svg>15°</button><button id="rr" aria-label="Rotate 15 degrees clockwise">15°<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button><button id="del"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>Delete</button></div>
   <div id="add"><button id="plus" aria-expanded="false" aria-controls="menu"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button>
-    <div id="menu" hidden><button data-t="chair">Chair</button><button data-t="pc">Computer set</button><button data-t="big">Table 2.5 x 1.5 m</button><button data-t="small">Small desk</button><button data-t="tv">TV</button></div></div>
+    <div id="menu" hidden><button data-t="chair">Chair</button><button data-t="pc">Computer set</button><button data-t="big">Table 2.5 x 1.0 m</button><button data-t="small">Table 1.5 x 0.5 m</button><button data-t="tv">TV</button></div></div>
 </main>
 <style>
 #lay button{border-color:#f0752e}
@@ -63,10 +63,10 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 </nav>
 <script>
 {
-// metres. The door is in the 6.5 m wall, the window in the other 6.5 m wall; COL is the corner column
-const W=6.5,D=6.5,H=3,COL=1;
+// metres. The door is in the 6 m wall, the window in the 5 m wall; COL is the corner column
+const W=5,D=6,H=3,COL=1;
 const R={g:{t:'Private',c:'#00ff00',ink:'#111'},y:{t:'Visible at an angle',c:'#cfcb13',ink:'#111'},r:{t:'Exposed',c:'#ab3232',ink:'#fff'},n:{t:'No computer',c:'#d9d9d9',ink:'#111'}};
-const DOOR={z0:5.45,z1:6.35,h:2.1},TW=1.5,BL=2.5,TL=5,SW=1,SD=.6;
+const DOOR={z0:4.95,z1:5.85,h:2.1},TW=1,BL=2.5,TL=5,SW=1.5,SD=.5;
 
 // ---------- layouts: [type, x, z, rotation]; local -z of a chair or computer is the viewing direction ----------
 const obj=(t,x,z,r=0)=>({t,x,z,r});
@@ -75,10 +75,11 @@ const pair=(x,z,mx,mz,r)=>[obj('chair',x,z,r),obj('pc',mx,mz,r)];
 const side=(edge,z,d)=>pair(edge-d*.34,z,edge+d*.43,z,-d*Math.PI/2);
 const flatSide=(edge,x,d)=>pair(x,edge-d*.34,x,edge+d*.43,d>0?Math.PI:0);
 const toe=(p,deg)=>{const [c,m]=p,a=deg*Math.PI/180,l=Math.hypot(c.x-m.x,c.z-m.z);m.r+=a;c.r+=a;c.x=m.x+Math.sin(m.r)*l;c.z=m.z+Math.cos(m.r)*l;return p};
-// bx, bz: left and lower edge of the table near the door
-const room=(a,bx=.85,bz=5.75,g=1.2)=>{const p=[flatSide(1.02,1.35,1),flatSide(1.02,2.75,1),side(5.55,1.15,-1),side(5.55,2.35,-1),side(5.55,4.15,-1),side(5.55,5.35,-1),flatSide(bz,bx+2.08-g,-1),flatSide(bz,bx+2.08,-1)].map((q,i)=>toe(q,a[i]));
-  return[obj('big',1.95,1.77,Math.PI/2),obj('big',4.8,1.75),obj('big',4.8,4.75),obj('big',bx+1.25,bz-.75,Math.PI/2),...p.map(q=>q[0]),...p.map(q=>q[1]),obj('tv',.33,3,-Math.PI/2)]};
-const layouts={o3:{film:true,make:()=>room([0,0,20,0,0,-20,-5,5])}};
+// three long tables plus the small one beside the door; the lower right table seats three
+const row=(edge,z,d,n)=>(n==3?[-.83,0,.83]:[-.625,.625]).map(q=>side(edge,z+q,d));
+const room=(a,sx=1.9,x2=2.28)=>{const p=[flatSide(1.02,1.34,1),flatSide(1.02,x2,1),...row(4.2,1.75,-1,2),...row(4.2,4.25,-1,3),pair(sx,5.59,sx,4.87,0)].map((q,i)=>toe(q,a[i]));
+  return[obj('big',1.4,1.52,Math.PI/2),obj('big',3.7,1.75),obj('big',3.7,4.25),obj('small',sx,5,0),...p.map(q=>q[0]),...p.map(q=>q[1]),obj('tv',.33,3.2,-Math.PI/2)]};
+const layouts={o3:{film:true,make:()=>room([5,-5,20,10,5,-10,-20,0])}};
 
 // ---------- solids: each object is a set of boxes [x, z, width, depth, bottom, top] in its own coordinates ----------
 const mir=(...b)=>[b,[-b[0],...b.slice(1)]];
@@ -87,7 +88,7 @@ const SOLID={
  pc:[[0,0,.78,.06,.9,1.26],[0,-.02,.26,.18,.742,.9],[-.12,.15,.44,.13,.742,.766],[.28,.15,.23,.19,.742,.777]],
  long:[[0,0,TW,TL,.71,.7415],[0,0,TW*.5,TL-.5,.64,.71],...[-1,0,1].flatMap(k=>mir(TW*.34,k*(TL/2-.32),TW*.14+.06,.07,0,.7))],
  big:[[0,0,TW,BL,.71,.7415],[0,0,TW*.5,BL-.5,.64,.71],...[-1,1].flatMap(k=>mir(TW*.34,k*(BL/2-.18),TW*.14+.06,.07,0,.7))],
- small:[[0,0,SW,SD,.71,.7415],[0,0,SW-.5,SD*.5,.64,.71],...[-1,1].flatMap(k=>mir(.32,k*SD*.34,.07,SD*.14+.06,0,.7))],
+ small:[[0,0,SW,SD,.71,.7415],[0,0,SW-.5,SD*.5,.64,.71],...[-1,1].flatMap(k=>mir(SW/2-.18,k*SD*.34,.07,SD*.14+.06,0,.7))],
  tvw:[[0,0,1.66,.08,1.02,1.98]],
  tv:[[0,.02,.95,.5,0,.1],[0,.06,.16,.07,.1,1.6],[0,0,1.66,.06,1.02,1.98]]};
 const TOP={long:[TW,TL],big:[TW,BL],small:[SW,SD]},FOOT=[-.35,.4,-.115,.25]; // footprint of a computer set on the table top: x0,x1,z0,z1
@@ -125,7 +126,7 @@ const moveBy=(g,dx,dz)=>{const n=Math.ceil(Math.hypot(dx,dz)/STEP);let ok=true;f
     for(const [a,b] of [[x,z],[x,0],[0,z]]){if(!a&&!b)continue;shift(g,a,b);if(g[0].t=='pc')keepOn(g[0],g[0].host);if(settle(g,.03)){done=true;break}load(g,v)}
     if(!done){ok=false;break}}return ok};
 const spin=(g,o,da)=>{const c=Math.cos(da),s=Math.sin(da);for(const q of g){const x=q.x-o.x,z=q.z-o.z;q.x=o.x+x*c+z*s;q.z=o.z-x*s+z*c;q.r+=da}};
-const RAD={chair:.5,pc:.45,long:2.1,big:1.46,small:.6,tv:.85,tvw:.85};
+const RAD={chair:.5,pc:.45,long:2.1,big:1.35,small:.8,tv:.85,tvw:.85};
 const rotBy=(o,da)=>{const g=groupOf(o);setOthers(g);const n=Math.ceil(Math.abs(da)/(STEP/RAD[o.t]));
   for(let i=0;i<n;i++){const v=save(g);spin(g,o,da/n);if(o.t=='pc')keepOn(o,o.host);if(!settle(g,.03)){load(g,v);return false}}return true};
 const host=p=>objs.filter(isT).find(t=>{const [x,z]=local(t,p.x,p.z),[w,d]=TOP[t.t];return Math.abs(x)<=w/2&&Math.abs(z)<=d/2});
@@ -141,7 +142,7 @@ const seg=(o,w,a,b)=>{const c=Math.cos(o.r)*w,s=-Math.sin(o.r)*w;return[o.x-c,o.
 const rate=()=>{const film=layouts[key].film,lo=film?30:60,hi=film?45:75;
   const ch=objs.filter(o=>o.t=='chair'),pcs=objs.filter(o=>o.t=='pc'),tb=objs.filter(isT);
   const eyes=ch.map(o=>({o,p:[o.x-Math.sin(o.r)*.06,o.z-Math.cos(o.r)*.06,1.21]})),st=[];
-  for(const y of [5.55,5.9,6.25])for(const x of [.15,.55])eyes.push({p:[x,y,1.6]});
+  for(const y of [5.05,5.4,5.75])for(const x of [.15,.55])eyes.push({p:[x,y,1.6]});
   for(let x=.25;x<W-.2;x+=.25)for(let z=.25;z<D-.2;z+=.25)if(x>COL||z>COL)st.push([x,z]);
   // skipped: on a table, on a chair, or in the strip along the wall right behind a chair (1.3 m to each side), which only the people sitting there use
   const strip=(o,x,z)=>{const [a,b]=local(o,x,z),nx=Math.sin(o.r),nz=Math.cos(o.r),wall=k=>{const X=o.x+nx*k,Z=o.z+nz*k;return X<0||X>W||Z<0||Z>D||(X<COL&&Z<COL)};return Math.abs(a)<1.3&&b>-.6&&wall(1.2)};
@@ -270,7 +271,7 @@ const mul=(a,b)=>{const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j
 const look=(e,t,up)=>{const z=norm(sub(e,t)),x=norm(cross(up,z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,e),-dot(y,e),-dot(z,e),1])};
 const persp=(f,a,n,r)=>{const t=1/Math.tan(f/2);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(r+n)/(n-r),-1,0,0,2*r*n/(n-r),0])};
 const sun=norm([-.32,1,-.42]),C=[W/2,.3,D/2];
-const SL=mul(new Float32Array([1/5.4,0,0,0,0,1/5.4,0,0,0,0,-1/6,0,0,0,-1,1]),look(C.map((c,i)=>c+sun[i]*6),C,[0,0,-1]));
+const SL=mul(new Float32Array([1/4.6,0,0,0,0,1/4.6,0,0,0,0,-1/6,0,0,0,-1,1]),look(C.map((c,i)=>c+sun[i]*6),C,[0,0,-1]));
 let prog,dprog,dO,U,smFB,smT,SZ=2048;
 const mk=(v,f)=>{const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);return p};
 const data=new Float32Array(V);
@@ -295,7 +296,7 @@ const drawObjs=(loc,main)=>{for(const o of objs){gl.uniform4f(loc,o.x,o.z,Math.c
 const FOV=.8,EYEFOV=1.15,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let mode='orbit',seat=-1,sel=null,blocked=false,orb={yaw:-.6,pitch:.82,zoom:1},eye={p:[0,0,0],yaw:0,pitch:0,fov:EYEFOV};
 let cam=null,from=null,t0=0,shadowDirty=true,queued=false,MV=null,ray0=null;
-const dist=()=>{const a=stage.clientWidth/stage.clientHeight,t=2*Math.tan(FOV/2);return Math.max(8.6/t,8.8/(t*a))*(mode=='top'?1.2:1.3)*orb.zoom};
+const dist=()=>{const a=stage.clientWidth/stage.clientHeight,t=2*Math.tan(FOV/2);return Math.max(8.2/t,7.8/(t*a))*(mode=='top'?1.2:1.3)*orb.zoom};
 const want=()=>{
   if(mode=='orbit'||mode=='top'){const d=dist(),c=Math.cos(orb.pitch),t=[W/2,.35,D/2];
     return{e:[t[0]+d*c*Math.sin(orb.yaw),t[1]+d*Math.sin(orb.pitch),t[2]+d*c*Math.cos(orb.yaw)],yaw:orb.yaw,pitch:orb.pitch,fov:FOV}}
@@ -331,7 +332,7 @@ const gizmo=(w,h)=>{const on=!!sel&&(mode=='orbit'||mode=='top')&&!from;$('hand'
   $('hand').style.transform=`translate(${Math.min(w-46,Math.max(2,p[0]-22))}px,${Math.min(h-46,Math.max(2,p[1]-22))}px)`};
 
 // ---------- state, saving, undo ----------
-const KEY='office-layout-v5',hist={o3:[]};let store={};try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const KEY='office-layout-v6',hist={o3:[]};let store={};try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const snap=()=>objs.map(o=>[o.x,o.z,o.r,o.host?objs.indexOf(o.host):-1,o.t]);
 const put=v=>{sel=null;objs=v.map(([x,z,r,,t])=>({t,x,z,r}));objs.forEach((o,i)=>{if(o.t=='pc')o.host=objs[v[i][3]]||host(o)});objs=objs.filter(o=>o.t!='pc'||o.host)};
 // older saves have no object type: take it from the original layout order
